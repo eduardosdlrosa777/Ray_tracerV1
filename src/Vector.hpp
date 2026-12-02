@@ -11,7 +11,6 @@ class Vector3
 public:
     double x, y, z;
 
-    // Constructor por defecto y con parámetros
     Vector3(double x = 0.0, double y = 0.0, double z = 0.0)
         : x(x), y(y), z(z) {}
 
