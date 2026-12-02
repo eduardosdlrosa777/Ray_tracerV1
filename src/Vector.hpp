@@ -35,6 +35,11 @@ public:
         return Vector3(-x, -y, -z);
     }
 
+    Vector3 operator*(double escalar) const
+    {
+        return Vector3(x * escalar, y * escalar, z * escalar);
+    }
+
     Vector3 operator/(double escalar) const
     {
         if (escalar == 0.0)
@@ -44,18 +49,11 @@ public:
         return *this * (1.0 / escalar);
     }
 
-    Vector3 operator*(double escalar) const
-    {
-        return Vector3(x * escalar, y * escalar, z * escalar);
-    }
-
-    // Producto componente a componente
     Vector3 operator*(const Vector3 &other) const
     {
         return Vector3(x * other.x, y * other.y, z * other.z);
     }
 
-    // Producto punto
     double dot(const Vector3 &other) const
     {
         return x * other.x + y * other.y + z * other.z;
@@ -69,7 +67,6 @@ public:
             x * other.y - y * other.x);
     }
 
-    // Norma
     double norm() const
     {
         return std::sqrt(dot(*this));
@@ -80,7 +77,6 @@ public:
         return dot(*this);
     }
 
-    // Normalización
     Vector3 normalize() const
     {
         double n = norm();
@@ -105,7 +101,6 @@ public:
     }
 };
 
-// Permite escribir operaciones de la forma: double * Vector3
 inline Vector3 operator*(double escalar, const Vector3 &v)
 {
     return v * escalar;

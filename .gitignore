@@ -1,0 +1,16 @@
+# Ejecutables y archivos compilados
+*.exe
+*.out
+*.o
+*.obj
+raytracer
+main
+
+# Carpeta de compilación (por si usas CMake)
+build/
+
+# Imágenes generadas de prueba
+*.ppm
+
+# Configuración local de VS Code
+.vscode/
