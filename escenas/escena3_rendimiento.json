@@ -1,0 +1,18 @@
+{
+  "imagen": { "ancho": 400, "alto": 225 },
+  "camara": { "posicion": [0.0, 2.2, 5.0], "mira_a": [0.0, 0.5, -1.0], "fov": 60 },
+  "fondo": [0.12, 0.16, 0.25],
+  "luz_ambiental": 0.12,
+  "luces": [
+    { "posicion": [-4.0, 6.0, 4.0], "color": [1.0, 0.98, 0.95], "intensidad": 1.0 },
+    { "posicion": [4.0, 4.0, 2.0], "color": [0.7, 0.85, 1.0], "intensidad": 0.6 }
+  ],
+  "objetos": [
+    { "tipo": "esfera", "centro": [-1.8, 0.8, -1.5], "radio": 0.8, "color": [0.9, 0.2, 0.2], "especular": 0.7, "shininess": 64, "reflectividad": 0.4 },
+    { "tipo": "esfera", "centro": [0.0, 1.0, -2.0], "radio": 1.0, "color": [0.95, 0.95, 0.95], "difuso": 0.15, "especular": 0.9, "shininess": 128, "reflectividad": 0.85 },
+    { "tipo": "esfera", "centro": [1.8, 0.8, -1.5], "radio": 0.8, "color": [0.2, 0.8, 0.35], "especular": 0.6, "shininess": 64, "reflectividad": 0.4 },
+    { "tipo": "esfera", "centro": [-0.9, 0.45, 0.4], "radio": 0.45, "color": [0.95, 0.75, 0.15], "especular": 0.8, "shininess": 96, "reflectividad": 0.3 },
+    { "tipo": "esfera", "centro": [0.9, 0.45, 0.4], "radio": 0.45, "color": [0.25, 0.5, 0.95], "especular": 0.8, "shininess": 96, "reflectividad": 0.3 },
+    { "tipo": "plano", "punto": [0.0, 0.0, 0.0], "normal": [0.0, 1.0, 0.0], "color": [0.75, 0.75, 0.8], "especular": 0.3, "shininess": 32, "reflectividad": 0.35 }
+  ]
+}

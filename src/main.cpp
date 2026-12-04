@@ -1,104 +1,152 @@
 #include <iostream>
+#include <string>
 #include <vector>
-#include <limits>
-#include "Vector.hpp"
-#include "Ray.hpp"
+#include <thread>
+#include <atomic>
+#include <chrono>
+#include <iomanip>
 #include "Image.hpp"
-#include "Camera.hpp"
-#include "geometry/Object.hpp"
-#include "geometry/Sphere.hpp"
-#include "geometry/Plane.hpp"
+#include "SceneLoader.hpp"
 
-int main()
+void mostrarUso(const char *nombrePrograma)
 {
-    // 1. Configuración de la imagen (16:9)
-    const int ancho = 800;
-    const int alto = 450;
-    const double aspect_ratio = static_cast<double>(ancho) / alto;
-    Image imagen(ancho, alto);
+    std::cerr << "Uso: " << nombrePrograma << " <escena.json> <salida.ppm> [--trabajadores N]\n"
+              << "Ejemplo: " << nombrePrograma << " escenas/escena1.json salida.ppm --trabajadores 4\n";
+}
 
-    // 2. Configurar la Cámara
-    // Posición: un poco arriba y atrás | Mira hacia el origen | Arriba: eje Y | FOV: 60°
-    Camera camara(
-        Vector3(0.0, 1.0, 3.0),
-        Vector3(0.0, 0.5, 0.0),
-        Vector3(0.0, 1.0, 0.0),
-        60.0,
-        aspect_ratio
-    );
-
-    // 3. Crear objetos de la escena usando polimorfismo (Object*)
-    std::vector<Object *> escena;
-    // Esfera centrada en (0, 0.5, 0) con radio 0.5
-    escena.push_back(new Sphere(Vector3(0.0, 0.5, 0.0), 0.5, Vector3(1.0, 0.2, 0.2)));
-    // Plano infinito en y = 0 (el piso) con normal apuntando hacia arriba (0, 1, 0)
-    escena.push_back(new Plane(Vector3(0.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), Vector3(0.3, 0.35, 0.4)));
-
-    const double INFINITO = std::numeric_limits<double>::infinity();
-
-    std::cout << "Renderizando escena de prueba (" << ancho << "x" << alto << ")...\n";
-
-    // 4. Recorrer cada píxel de la imagen
-    for (int y = 0; y < alto; ++y)
+int main(int argc, char *argv[])
+{
+    // 1. Validación de argumentos de línea de comandos (Requerimiento 2 y 10)
+    if (argc < 3)
     {
-        for (int x = 0; x < ancho; ++x)
+        std::cerr << "Error: Faltan argumentos obligatorios.\n";
+        mostrarUso(argv[0]);
+        return 1;
+    }
+
+    std::string archivoEscena = argv[1];
+    std::string archivoSalida = argv[2];
+    int numTrabajadores = 1;
+
+    for (int i = 3; i < argc; ++i)
+    {
+        std::string arg = argv[i];
+        if (arg == "--trabajadores" || arg == "-t")
         {
-            Ray rayo = camara.getRay(x, y, ancho, alto);
-
-            HitRecord rec_mas_cercano;
-            bool golpeo_algo = false;
-            double distancia_mas_cercana = INFINITO;
-            int indice_objeto = -1;
-
-            // Buscar el objeto MÁS CERCANO que intercepte el rayo
-            for (size_t i = 0; i < escena.size(); ++i)
+            if (i + 1 >= argc)
             {
-                HitRecord rec_temp;
-                if (escena[i]->hit(rayo, 0.001, distancia_mas_cercana, rec_temp))
+                std::cerr << "Error: Se esperaba un número entero después de '" << arg << "'.\n";
+                return 1;
+            }
+            try
+            {
+                numTrabajadores = std::stoi(argv[++i]);
+                if (numTrabajadores < 1)
                 {
-                    golpeo_algo = true;
-                    distancia_mas_cercana = rec_temp.t;
-                    rec_mas_cercano = rec_temp;
-                    indice_objeto = static_cast<int>(i);
+                    std::cerr << "Error: El número de trabajadores debe ser al menos 1.\n";
+                    return 1;
                 }
             }
-
-            Vector3 color_pixel;
-
-            if (golpeo_algo)
+            catch (...)
             {
-                if (indice_objeto == 0)
-                {
-                    // Esfera: pintamos según su vector normal [-1, 1] -> [0, 1] para ver el volumen 3D
-                    color_pixel = (rec_mas_cercano.normal + Vector3(1.0, 1.0, 1.0)) * 0.5;
-                }
-                else
-                {
-                    // Piso: efecto tablero de ajedrez rápido para notar la perspectiva
-                    int cuadricula = static_cast<int>(std::floor(rec_mas_cercano.punto.x * 2.0) +
-                                                      std::floor(rec_mas_cercano.punto.z * 2.0));
-                    color_pixel = (cuadricula % 2 == 0) ? Vector3(0.8, 0.8, 0.8) : Vector3(0.2, 0.2, 0.25);
-                }
+                std::cerr << "Error: Valor inválido para --trabajadores: '" << argv[i] << "'.\n";
+                return 1;
             }
-            else
-            {
-                // Cielo: degradado vertical suave de blanco a azul cielo
-                double t_cielo = 0.5 * (rayo.getDirection().y + 1.0);
-                color_pixel = Vector3(1.0, 1.0, 1.0) * (1.0 - t_cielo) + Vector3(0.5, 0.7, 1.0) * t_cielo;
-            }
-
-            imagen.setPixel(x, y, color_pixel);
+        }
+        else
+        {
+            std::cerr << "Error: Argumento desconocido '" << arg << "'.\n";
+            mostrarUso(argv[0]);
+            return 1;
         }
     }
 
-    // 5. Guardar imagen y liberar memoria
-    imagen.savePPM("prueba_3d.ppm");
-
-    for (Object *obj : escena)
+    // 2. Carga y validación de la escena JSON sin excepciones no controladas (Requerimiento 1 y 10)
+    RenderConfig config;
+    try
     {
-        delete obj;
+        config = SceneLoader::loadFromFile(archivoEscena);
+    }
+    catch (const std::exception &e)
+    {
+        std::cerr << "Error al cargar la escena: " << e.what() << "\n";
+        return 1;
     }
 
-    std::cout << "Listo. Abre prueba_3d.ppm para ver tu primer render 3D.\n";
+    const int ancho = config.ancho;
+    const int alto = config.alto;
+    Image imagen(ancho, alto);
+
+    std::cout << "Renderizando '" << archivoEscena << "' (" << ancho << "x" << alto
+              << ") con " << numTrabajadores << (numTrabajadores == 1 ? " trabajador (secuencial)...\n" : " trabajadores...\n");
+
+    auto inicio = std::chrono::high_resolution_clock::now();
+
+    // 3. Renderizado secuencial o paralelo por filas (Requerimiento 9)
+    if (numTrabajadores == 1)
+    {
+        for (int y = 0; y < alto; ++y)
+        {
+            for (int x = 0; x < ancho; ++x)
+            {
+                Ray rayo = config.camara.getRay(x, y, ancho, alto);
+                Vector3 color = config.escena.traceRay(rayo);
+                imagen.setPixel(x, y, color);
+            }
+        }
+    }
+    else
+    {
+        // Reparto dinámico por filas usando un contador atómico (balancea carga automáticamente)
+        std::atomic<int> siguienteFila(0);
+        int hilosReales = std::min(numTrabajadores, alto);
+        std::vector<std::thread> trabajadores;
+        trabajadores.reserve(hilosReales);
+
+        auto worker = [&]()
+        {
+            while (true)
+            {
+                int y = siguienteFila.fetch_add(1);
+                if (y >= alto)
+                    break;
+
+                for (int x = 0; x < ancho; ++x)
+                {
+                    Ray rayo = config.camara.getRay(x, y, ancho, alto);
+                    Vector3 color = config.escena.traceRay(rayo);
+                    imagen.setPixel(x, y, color);
+                }
+            }
+        };
+
+        for (int t = 0; t < hilosReales; ++t)
+        {
+            trabajadores.emplace_back(worker);
+        }
+
+        for (auto &hilo : trabajadores)
+        {
+            hilo.join();
+        }
+    }
+
+    auto fin = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double> duracion = fin - inicio;
+
+    // 4. Guardar imagen PPM (Requerimiento 8)
+    try
+    {
+        imagen.savePPM(archivoSalida);
+    }
+    catch (const std::exception &e)
+    {
+        std::cerr << "Error al guardar la imagen: " << e.what() << "\n";
+        return 1;
+    }
+
+    std::cout << std::fixed << std::setprecision(4)
+              << "Render completado en " << duracion.count() << " s -> " << archivoSalida << "\n";
+
     return 0;
 }

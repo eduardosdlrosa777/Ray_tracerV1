@@ -14,14 +14,19 @@ private:
     Vector3 vertical;
 
 public:
-    Camera(const Vector3 &posicion, const Vector3 &mira_a, const Vector3 &arriba,
-           double fov_grados, double aspect_ratio)
+    Camera(const Vector3 &posicion = Vector3(0.0, 0.0, 0.0),
+           const Vector3 &mira_a = Vector3(0.0, 0.0, -1.0),
+           double fov_grados = 60.0,
+           double aspect_ratio = 16.0 / 9.0,
+           const Vector3 &arriba = Vector3(0.0, 1.0, 0.0))
     {
         const double PI = std::acos(-1.0);
         double theta = fov_grados * (PI / 180.0);
         double h = std::tan(theta / 2.0);
-        double alto_viewport = 2.0 * h;
-        double ancho_viewport = aspect_ratio * alto_viewport;
+
+        // FOV horizontal (según especificación)
+        double ancho_viewport = 2.0 * h;
+        double alto_viewport = ancho_viewport / aspect_ratio;
 
         Vector3 w = (posicion - mira_a).normalize();
         Vector3 u = (arriba.cross(w)).normalize();

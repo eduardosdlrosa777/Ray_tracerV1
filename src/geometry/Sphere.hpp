@@ -9,11 +9,11 @@ class Sphere : public Object
 private:
     Vector3 centro;
     double radio;
-    Vector3 color;
+    Material material;
 
 public:
-    Sphere(const Vector3 &centro, double radio, const Vector3 &color)
-        : centro(centro), radio(radio), color(color) {}
+    Sphere(const Vector3 &centro, double radio, const Material &material)
+        : centro(centro), radio(radio), material(material) {}
 
     bool hit(const Ray &ray, double t_min, double t_max, HitRecord &rec) const override
     {
@@ -41,7 +41,7 @@ public:
         rec.t = t;
         rec.punto = ray.at(rec.t);
         rec.normal = (rec.punto - centro) / radio;
-        rec.color = color;
+        rec.material = material;
 
         return true;
     }
